@@ -20,8 +20,8 @@ A real-time guitar tuner built in Python. It listens through your microphone, de
 ## Installation
  
 ```bash
-git clone https://github.com/arex6240/tuner.git
-cd tuner
+git clone https://github.com/arex6240/tuner_guitar.git
+cd tuner_guitar
 pip install numpy PyQt5 pyaudio
 ```
  
