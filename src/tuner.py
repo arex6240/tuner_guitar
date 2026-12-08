@@ -17,6 +17,8 @@ class PitchDetector:
         self.SMOOTHING_WINDOW = 5
         self.pitch_buffer = deque(maxlen=self.SMOOTHING_WINDOW)
         self.NOISE_GATE_THRESHOLD = 250
+        self.missed_pitches = 0
+        self.MAX_MISSED_PITCHES = 3
         
     def list_devices(self):
         print("\nAvailable audio input devices:")
@@ -50,9 +52,14 @@ class PitchDetector:
             
             pitch = detect_pitch_autocorrelation(samples, self.RATE, self.NOISE_GATE_THRESHOLD)
             if pitch:
+                self.missed_pitches = 0
                 self.pitch_buffer.append(pitch)
                 if len(self.pitch_buffer) == self.SMOOTHING_WINDOW:
                     return sum(self.pitch_buffer) / self.SMOOTHING_WINDOW
+            else:
+                self.missed_pitches += 1
+                if self.missed_pitches >= self.MAX_MISSED_PITCHES:
+                    self.pitch_buffer.clear()
             return None
         except Exception:
             return None
