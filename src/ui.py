@@ -1,9 +1,9 @@
 import sys
-import math
 from PyQt5.QtWidgets import QApplication, QLabel, QWidget, QVBoxLayout
 from PyQt5.QtCore import Qt, QThread, pyqtSignal
 
 from tuner import PitchDetector
+from notes import freq_to_note
 
 class AudioTunerThread(QThread):
     # Signal to update UI with note string and cents deviation
@@ -12,20 +12,6 @@ class AudioTunerThread(QThread):
     def __init__(self):
         super().__init__()
         self.running = True
-        self.note_names = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B']
-
-    def freq_to_note(self, freq):
-        if freq <= 0: return None, 0.0
-        A4 = 440.0
-        c0 = A4 * math.pow(2, -4.75)
-        h = round(12 * math.log2(freq / c0))
-        octave = h // 12
-        n = h % 12
-        note_str = f"{self.note_names[n]}{octave}"
-        
-        target_freq = c0 * math.pow(2, h / 12)
-        cents = 1200 * math.log2(freq / target_freq)
-        return note_str, cents
 
     def run(self):
         detector = PitchDetector(device_index=None)
@@ -34,7 +20,7 @@ class AudioTunerThread(QThread):
         while self.running:
             pitch = detector.get_pitch()
             if pitch is not None:
-                note_str, cents = self.freq_to_note(pitch)
+                note_str, cents = freq_to_note(pitch)
                 self.pitch_detected.emit(note_str, cents)
 
         detector.stop()
