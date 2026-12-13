@@ -1,6 +1,6 @@
 import sys
 from PyQt5.QtWidgets import QApplication, QLabel, QWidget, QVBoxLayout
-from PyQt5.QtCore import Qt, QThread, pyqtSignal
+from PyQt5.QtCore import Qt, QThread, QTimer, pyqtSignal
 
 from tuner import PitchDetector
 from notes import freq_to_note
@@ -50,12 +50,17 @@ class TunerUI(QWidget):
 
         self.setLayout(layout)
 
+        self.clear_timer = QTimer(self)
+        self.clear_timer.setSingleShot(True)
+        self.clear_timer.timeout.connect(self.clear_display)
+
         # Start background tuner thread
         self.tuner_thread = AudioTunerThread()
         self.tuner_thread.pitch_detected.connect(self.update_display)
         self.tuner_thread.start()
 
     def update_display(self, note, cents):
+        self.clear_timer.start(750)
         self.note_label.setText(note)
         
         # Color based on tuning accuracy (+/- 5 cents is considered in tune)
@@ -71,6 +76,11 @@ class TunerUI(QWidget):
             
         self.note_label.setStyleSheet(f"font-size: 64px; font-weight: bold; color: {color};")
         self.cents_label.setText(tuning_text)
+
+    def clear_display(self):
+        self.note_label.setText("--")
+        self.note_label.setStyleSheet("font-size: 64px; font-weight: bold;")
+        self.cents_label.setText("Waiting for input...")
 
     def closeEvent(self, event):
         self.tuner_thread.stop()
