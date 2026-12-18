@@ -1,9 +1,10 @@
 import math
 
-def freq_to_note(freq):
+def freq_to_note(freq, reference_a4=440.0):
     if freq <= 0: return None, 0.0
-    A4 = 440.0
-    c0 = A4 * math.pow(2, -4.75)
+    if not math.isfinite(reference_a4) or reference_a4 <= 0:
+        raise ValueError("reference_a4 must be positive and finite")
+    c0 = reference_a4 * math.pow(2, -4.75)
     h = round(12 * math.log2(freq / c0))
     octave = h // 12
     n = h % 12

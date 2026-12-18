@@ -20,6 +20,14 @@ class NoteConversionTests(unittest.TestCase):
                 self.assertEqual(note, "A4")
                 self.assertAlmostEqual(cents, offset, places=6)
 
+    def test_adjustable_reference(self):
+        note, cents = freq_to_note(432, reference_a4=432)
+        self.assertEqual(note, "A4")
+        self.assertAlmostEqual(cents, 0, places=6)
+        self.assertNotAlmostEqual(freq_to_note(432)[1], 0, places=1)
+        with self.assertRaises(ValueError):
+            freq_to_note(440, reference_a4=0)
+
     def test_nonpositive_frequency(self):
         for frequency in (0, -1):
             with self.subTest(frequency=frequency):

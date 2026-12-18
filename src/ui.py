@@ -1,5 +1,5 @@
 import sys
-from PyQt5.QtWidgets import QApplication, QLabel, QWidget, QVBoxLayout
+from PyQt5.QtWidgets import QApplication, QLabel, QWidget, QVBoxLayout, QDoubleSpinBox
 from PyQt5.QtCore import Qt, QThread, QTimer, pyqtSignal
 
 from tuner import PitchDetector
@@ -7,7 +7,7 @@ from notes import freq_to_note
 
 class AudioTunerThread(QThread):
     # Signal to update UI with note string and cents deviation
-    pitch_detected = pyqtSignal(str, float)
+    pitch_detected = pyqtSignal(float)
 
     def __init__(self):
         super().__init__()
@@ -20,8 +20,7 @@ class AudioTunerThread(QThread):
         while self.running:
             pitch = detector.get_pitch()
             if pitch is not None:
-                note_str, cents = freq_to_note(pitch)
-                self.pitch_detected.emit(note_str, cents)
+                self.pitch_detected.emit(pitch)
 
         detector.stop()
 
@@ -44,7 +43,17 @@ class TunerUI(QWidget):
         self.cents_label.setAlignment(Qt.AlignCenter)
         self.cents_label.setStyleSheet("font-size: 24px;")
 
+        self.reference_pitch = QDoubleSpinBox()
+        self.reference_pitch.setRange(400.0, 480.0)
+        self.reference_pitch.setDecimals(1)
+        self.reference_pitch.setSuffix(" Hz")
+        self.reference_pitch.setValue(440.0)
+        self.reference_pitch.setAccessibleName("A4 reference pitch")
+        self.reference_pitch.valueChanged.connect(lambda _: self.clear_display())
+
         layout = QVBoxLayout()
+        layout.addWidget(QLabel("A4 reference pitch"))
+        layout.addWidget(self.reference_pitch)
         layout.addWidget(self.note_label)
         layout.addWidget(self.cents_label)
 
@@ -59,7 +68,8 @@ class TunerUI(QWidget):
         self.tuner_thread.pitch_detected.connect(self.update_display)
         self.tuner_thread.start()
 
-    def update_display(self, note, cents):
+    def update_display(self, pitch):
+        note, cents = freq_to_note(pitch, self.reference_pitch.value())
         self.clear_timer.start(750)
         self.note_label.setText(note)
         

@@ -5,7 +5,8 @@ A real-time guitar tuner built in Python. It listens through your microphone, de
 ## Features
  
 - Live pitch detection from microphone input
-- Note name and cents deviation display (12-tone equal temperament, A4 = 440 Hz)
+- Adjustable A4 reference pitch (400–480 Hz, default 440 Hz)
+- Note name and cents deviation display (12-tone equal temperament, adjustable A4)
 - Color-coded tuning feedback: green when in tune, red when sharp, orange when flat
 - Moving-average smoothing for stable readings
 - Noise gate to ignore quiet background audio
