@@ -1,6 +1,6 @@
 import sys
 from PyQt5.QtWidgets import QApplication, QLabel, QWidget, QVBoxLayout, QDoubleSpinBox
-from PyQt5.QtCore import Qt, QThread, QTimer, pyqtSignal
+from PyQt5.QtCore import Qt, QThread, QTimer, QSettings, pyqtSignal
 
 from tuner import PitchDetector
 from notes import freq_to_note
@@ -43,13 +43,20 @@ class TunerUI(QWidget):
         self.cents_label.setAlignment(Qt.AlignCenter)
         self.cents_label.setStyleSheet("font-size: 24px;")
 
+        self.settings = QSettings("arex6240", "GuitarTuner")
         self.reference_pitch = QDoubleSpinBox()
         self.reference_pitch.setRange(400.0, 480.0)
         self.reference_pitch.setDecimals(1)
         self.reference_pitch.setSuffix(" Hz")
-        self.reference_pitch.setValue(440.0)
+        try:
+            saved_pitch = float(self.settings.value("reference_a4", 440.0))
+            if not 400.0 <= saved_pitch <= 480.0:
+                saved_pitch = 440.0
+        except (TypeError, ValueError):
+            saved_pitch = 440.0
+        self.reference_pitch.setValue(saved_pitch)
         self.reference_pitch.setAccessibleName("A4 reference pitch")
-        self.reference_pitch.valueChanged.connect(lambda _: self.clear_display())
+        self.reference_pitch.valueChanged.connect(self.reference_pitch_changed)
 
         layout = QVBoxLayout()
         layout.addWidget(QLabel("A4 reference pitch"))
@@ -67,6 +74,10 @@ class TunerUI(QWidget):
         self.tuner_thread = AudioTunerThread()
         self.tuner_thread.pitch_detected.connect(self.update_display)
         self.tuner_thread.start()
+
+    def reference_pitch_changed(self, value):
+        self.settings.setValue("reference_a4", value)
+        self.clear_display()
 
     def update_display(self, pitch):
         note, cents = freq_to_note(pitch, self.reference_pitch.value())

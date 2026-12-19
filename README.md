@@ -42,6 +42,7 @@ cd src
 python ui.py
 ```
  
+Set the A4 reference pitch if needed; the app remembers it for next time.
 Pluck a string and watch the display. The tuner considers you in tune when you are within ±5 cents of the target note.
  
 ### CLI mode
