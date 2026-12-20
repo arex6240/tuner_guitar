@@ -8,21 +8,30 @@ from notes import freq_to_note
 class AudioTunerThread(QThread):
     # Signal to update UI with note string and cents deviation
     pitch_detected = pyqtSignal(float)
+    capture_error = pyqtSignal(str)
 
     def __init__(self):
         super().__init__()
         self.running = True
 
     def run(self):
-        detector = PitchDetector(device_index=None)
-        detector.start()
+        detector = None
+        try:
+            detector = PitchDetector(device_index=None)
+            detector.start()
+        except Exception as exc:
+            if detector is not None:
+                detector.stop()
+            self.capture_error.emit(str(exc))
+            return
 
-        while self.running:
-            pitch = detector.get_pitch()
-            if pitch is not None:
-                self.pitch_detected.emit(pitch)
-
-        detector.stop()
+        try:
+            while self.running:
+                pitch = detector.get_pitch()
+                if pitch is not None:
+                    self.pitch_detected.emit(pitch)
+        finally:
+            detector.stop()
 
     def stop(self):
         self.running = False
@@ -73,7 +82,16 @@ class TunerUI(QWidget):
         # Start background tuner thread
         self.tuner_thread = AudioTunerThread()
         self.tuner_thread.pitch_detected.connect(self.update_display)
+        self.tuner_thread.capture_error.connect(self.show_capture_error)
         self.tuner_thread.start()
+
+    def show_capture_error(self, message):
+        self.clear_timer.stop()
+        self.note_label.setText("--")
+        self.note_label.setStyleSheet("font-size: 64px; font-weight: bold;")
+        self.cents_label.setText("Microphone unavailable. Check your input device and permissions.")
+        self.cents_label.setToolTip(message)
+        self.cents_label.setWordWrap(True)
 
     def reference_pitch_changed(self, value):
         self.settings.setValue("reference_a4", value)
