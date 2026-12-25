@@ -41,6 +41,7 @@ class TunerUI(QWidget):
     def __init__(self):
         super().__init__()
 
+        self.capture_failed = False
         self.setWindowTitle("Guitar Tuner")
         self.resize(300, 200)
 
@@ -86,6 +87,7 @@ class TunerUI(QWidget):
         self.tuner_thread.start()
 
     def show_capture_error(self, message):
+        self.capture_failed = True
         self.clear_timer.stop()
         self.note_label.setText("--")
         self.note_label.setStyleSheet("font-size: 64px; font-weight: bold;")
@@ -117,6 +119,8 @@ class TunerUI(QWidget):
         self.cents_label.setText(tuning_text)
 
     def clear_display(self):
+        if self.capture_failed:
+            return
         self.note_label.setText("--")
         self.note_label.setStyleSheet("font-size: 64px; font-weight: bold;")
         self.cents_label.setText("Waiting for input...")
